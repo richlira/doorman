@@ -157,7 +157,10 @@
 <footer><span id="health">checking worker...</span><span id="pager"></span></footer>
 
 <script>
-const API = new URLSearchParams(location.search).get('api') || 'http://127.0.0.1:4612';
+// Opened over Tailscale (https://<machine>.ts.net:...): the worker is behind `tailscale serve` on :8460.
+// Opened as a local file or on localhost: the worker is at 127.0.0.1:4612. ?api=... overrides both.
+const API = new URLSearchParams(location.search).get('api') ||
+  (location.hostname.endsWith('.ts.net') ? 'https://' + location.hostname + ':8460' : 'http://127.0.0.1:4612');
 const REPO_URL = 'https://github.com/richlira/doorman';
 const slides = [...document.querySelectorAll('.slide')];
 let cur = 0;
