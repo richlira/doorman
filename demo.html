@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doorman: a waitlist agent that won't quit</title>
+<style>
+  :root {
+    --bg: #f7f5f0; --ink: #1d1d1b; --muted: #6b6a66; --line: #dcd8cf;
+    --ok: #1f7a4d; --run: #b5650d; --bad: #c0262d; --card: #ffffff; --accent: #2b4c7e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .slide { display: none; position: absolute; inset: 0; padding: 5vh 6vw 9vh; flex-direction: column; gap: 2.2vh; overflow: hidden; }
+  .slide.active { display: flex; }
+  h1 { font-size: clamp(40px, 7vw, 110px); margin: 0; letter-spacing: -0.02em; line-height: 1.02; }
+  h2 { font-size: clamp(30px, 4.4vw, 68px); margin: 0; letter-spacing: -0.01em; }
+  .sub { font-size: clamp(22px, 2.8vw, 42px); color: var(--muted); margin: 0; line-height: 1.25; }
+  .quote { font-size: clamp(24px, 3vw, 46px); border-left: 8px solid var(--accent); padding-left: 2vw; margin: 4vh 0 0; line-height: 1.3; }
+  .live { display: inline-block; background: var(--bad); color: #fff; font-size: 0.45em; padding: 0.2em 0.55em;
+    border-radius: 8px; vertical-align: middle; letter-spacing: 0.06em; margin-right: 0.4em; }
+  .stack { display: grid; grid-template-columns: auto 1fr; gap: 2.4vh 3vw; font-size: clamp(24px, 3vw, 46px); margin-top: 3vh; }
+  .stack b { white-space: nowrap; }
+  .stack span { color: var(--muted); }
+  button { font: inherit; font-size: clamp(20px, 2.2vw, 34px); padding: 0.45em 1.1em; border-radius: 14px;
+    border: 3px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--ink); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  .row { display: flex; gap: 1.4vw; align-items: center; flex-wrap: wrap; }
+  select { font: inherit; font-size: clamp(16px, 1.6vw, 24px); padding: 0.4em; border-radius: 10px; border: 2px solid var(--line); background: #fff; }
+  .idbox { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(22px, 2.6vw, 40px);
+    background: var(--card); border: 3px solid var(--line); border-radius: 14px; padding: 0.35em 0.7em; }
+  .label { color: var(--muted); font-size: clamp(14px, 1.3vw, 20px); text-transform: uppercase; letter-spacing: 0.08em; }
+  .grid2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3vw; flex: 1; min-height: 0; }
+  .steps { display: flex; flex-direction: column; gap: 0.9vh; overflow: auto; }
+  .step { display: grid; grid-template-columns: 1.2em 1fr auto; gap: 0.8em; align-items: center; background: var(--card);
+    border: 2px solid var(--line); border-radius: 12px; padding: 0.45em 0.8em; font-size: clamp(17px, 1.75vw, 28px); }
+  .step .dot { width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--muted); }
+  .step.done .dot { background: var(--ok); }
+  .step.running .dot { background: var(--run); animation: pulse 0.9s infinite alternate; }
+  .step.interrupted { border-color: var(--bad); }
+  .step.interrupted .dot { background: var(--bad); }
+  .step > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step .meta { color: var(--muted); font-size: 0.75em; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .step.llm { opacity: 0.7; font-size: clamp(14px, 1.4vw, 22px); }
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.25; } }
+  .status { font-size: clamp(30px, 4vw, 64px); font-weight: 700; }
+  .status.RUNNING, .status.PENDING { color: var(--run); }
+  .status.COMPLETED { color: var(--ok); }
+  .status.FAILED, .status.DOWN { color: var(--bad); }
+  .big { font-size: clamp(22px, 2.4vw, 38px); line-height: 1.35; }
+  .note { font-size: clamp(16px, 1.6vw, 26px); color: var(--muted); }
+  .downmsg { display: none; background: var(--bad); color: #fff; border-radius: 14px; padding: 0.5em 0.9em;
+    font-size: clamp(26px, 3.2vw, 52px); font-weight: 700; }
+  body.down .slide.livecheck { box-shadow: inset 0 0 0 14px var(--bad); background: #fbeaea; }
+  body.down .slide.livecheck .downmsg { display: block; }
+  .counter { display: flex; gap: 4vw; }
+  .counter > div { background: var(--card); border: 3px solid var(--line); border-radius: 16px; padding: 1.2vh 2vw; }
+  .counter .n { font-size: clamp(44px, 6vw, 96px); font-weight: 800; line-height: 1; }
+  .counter .dup .n { color: var(--accent); }
+  .invites { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vh 1.4vw; overflow: auto; flex: 1; align-content: start; }
+  .inv { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 0.4em 0.7em; animation: pop 0.35s ease-out; }
+  .inv b { font-size: clamp(15px, 1.4vw, 22px); }
+  .inv .who { color: var(--muted); font-size: clamp(12px, 1.1vw, 17px); }
+  .inv .why { font-size: clamp(12px, 1.0vw, 16px); margin-top: 0.2em; line-height: 1.25; }
+  @keyframes pop { from { transform: scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+  ul.survived { font-size: clamp(22px, 2.5vw, 40px); line-height: 1.4; margin: 1vh 0 0; padding-left: 1.2em; }
+  ul.survived li { margin-bottom: 1.2vh; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; background: #ebe7de; padding: 0.05em 0.3em; border-radius: 6px; }
+  .shot { max-width: 100%; max-height: 38vh; border: 2px solid var(--line); border-radius: 12px; align-self: flex-start; }
+  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 1.4vh 6vw; display: flex; justify-content: space-between;
+    color: var(--muted); font-size: clamp(13px, 1.2vw, 18px); pointer-events: none; }
+  #health.bad { color: var(--bad); font-weight: 700; }
+  #health.good { color: var(--ok); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide">
+  <h1>Doorman.</h1>
+  <p class="sub">A waitlist agent that won't quit.</p>
+  <p class="quote">"I run 50+ Claude community events.<br>Approving waitlists by hand is my Tuesday."</p>
+  <p class="note" style="margin-top:auto">Doorman reads the waitlist, Claude picks who gets in and says why,<br>and the invites go out once per person, even if the worker dies halfway.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <h2>The stack</h2>
+  <div class="stack">
+    <b>Diagrid</b><span>Durable execution. Every step is recorded. A dead worker resumes the same run.</span>
+    <b>CrewAI</b><span>The agent, with three tools: read the list, review history, send invites.</span>
+    <b>Claude</b><span>The brain. Picks 12 of 30 people and writes a reason for each.</span>
+    <b>SQLite</b><span>No duplicate invites. One key per person per run.</span>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide livecheck" id="s-run">
+  <h2><span class="live">LIVE</span>Run it, kill it</h2>
+  <div class="row">
+    <button id="startBtn">Start run</button>
+    <select id="killMode">
+      <option value="invites">Kill the worker after the 5th invite (step 3)</option>
+      <option value="review">Kill the worker during step 2 (history review)</option>
+      <option value="none">Do not kill</option>
+    </select>
+    <span class="label">Instance ID</span><span class="idbox" id="runId">none yet</span>
+  </div>
+  <div class="downmsg">worker down. Restart it in the terminal.</div>
+  <div class="grid2">
+    <div class="steps" id="steps"></div>
+    <div style="display:flex;flex-direction:column;gap:1.6vh">
+      <div><div class="label">Run status (from Diagrid)</div><div class="status" id="runStatus">-</div></div>
+      <div><div class="label">Current step</div><div class="big" id="curStep">-</div></div>
+      <div><div class="label">Worker processes</div><div class="big" id="pids">-</div></div>
+      <div class="big" id="runResult"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide livecheck" id="s-inv">
+  <h2><span class="live">LIVE</span>Nobody gets two invites</h2>
+  <div class="downmsg">worker down. Restart it in the terminal.</div>
+  <div class="row" style="justify-content:space-between">
+    <div class="counter">
+      <div><div class="label">Invites sent</div><div class="n" id="nSent">0</div></div>
+      <div class="dup"><div class="label">Duplicates ignored</div><div class="n" id="nDup">0</div></div>
+    </div>
+    <div class="note" style="max-width:34vw">Key per invite: <code>instance_id:person_id</code>.<br>A retried step hits the same keys, and they are ignored.</div>
+  </div>
+  <div class="invites" id="invites"></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <h2>What survived</h2>
+  <ul class="survived">
+    <li><b>Saved by Diagrid:</b> <span id="svSaved">the waitlist read, Claude's decisions, every finished step.</span></li>
+    <li><b>Retried:</b> <span id="svRetried">only the step that was cut short.</span></li>
+    <li><b>No duplicate:</b> each invite uses the key <code>instance_id:person_id</code>. <span id="svDup">A retried step finds its keys already there and skips them.</span></li>
+  </ul>
+  <img class="shot" src="history.png" alt="" onerror="this.style.display='none'">
+  <p class="big" style="margin-top:auto">Repo: <a id="repoLink" href="#">github.com/richlira/doorman</a></p>
+</section>
+
+<footer><span id="health">checking worker...</span><span id="pager"></span></footer>
+
+<script>
+const API = new URLSearchParams(location.search).get('api') || 'http://127.0.0.1:4612';
+const REPO_URL = 'https://github.com/richlira/doorman';
+const slides = [...document.querySelectorAll('.slide')];
+let cur = 0;
+let runId = localStorage.getItem('doorman.run') || null;
+let workerUp = null;
+let lastRun = null;
+
+document.getElementById('repoLink').href = REPO_URL;
+document.getElementById('repoLink').textContent = REPO_URL.replace('https://', '');
+
+function show(i) {
+  cur = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, k) => s.classList.toggle('active', k === cur));
+  document.getElementById('pager').textContent = (cur + 1) + ' / ' + slides.length;
+  tick();
+}
+document.addEventListener('keydown', e => {
+  if (['ArrowRight', 'PageDown'].includes(e.key)) { show(cur + 1); e.preventDefault(); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { show(cur - 1); e.preventDefault(); }
+});
+
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, { cache: 'no-store', ...opts });
+  let body = null;
+  try { body = await r.json(); } catch (_) {}
+  return { status: r.status, body };
+}
+
+function setDown(down) {
+  workerUp = !down;
+  document.body.classList.toggle('down', down);
+  const h = document.getElementById('health');
+  h.textContent = down ? 'worker down' : 'worker up';
+  h.className = down ? 'bad' : 'good';
+}
+
+const LABELS = {
+  get_waitlist: '1. Read the waitlist',
+  review_history: '2. Review history (slow)',
+  send_invites: '3. Send invites',
+  claude_thinking: 'Claude decides',
+};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function renderRun(d) {
+  document.getElementById('runId').textContent = runId || 'none yet';
+  if (!d) return;
+  const st = document.getElementById('runStatus');
+  st.textContent = d.status; st.className = 'status ' + d.status;
+  document.getElementById('curStep').textContent = d.current_tool ? (LABELS[d.current_tool] || d.current_tool) : (d.status === 'COMPLETED' ? 'done' : '-');
+  const steps = d.steps || [];
+  const retried = new Set(steps.filter(s => s.status === 'interrupted').map(s => s.name));
+  const seenAfter = {};
+  document.getElementById('steps').innerHTML = steps.map(s => {
+    let txt = s.status;
+    if (s.status !== 'interrupted' && retried.has(s.name) && s.kind === 'tool') {
+      seenAfter[s.name] = true; txt = s.status === 'done' ? 'retried, done' : 'retrying';
+    }
+    if (s.status === 'interrupted') txt = 'interrupted';
+    return `<div class="step ${s.status} ${s.kind}"><span class="dot"></span><span>${esc(LABELS[s.name] || s.name)}</span>` +
+           `<span class="meta">${esc(txt)} · pid ${esc(s.worker_pid)}</span></div>`;
+  }).join('');
+  const pids = [...new Set(steps.map(s => s.worker_pid))];
+  document.getElementById('pids').textContent = pids.length ? pids.join('  →  ') : '-';
+  const res = document.getElementById('runResult');
+  if (d.status === 'COMPLETED') {
+    res.innerHTML = `<b style="color:var(--ok)">Same instance ID finished${pids.length > 1 ? ' on a new worker' : ''}.</b><br>` +
+      `${d.invites_sent} invites sent, ${d.duplicates_ignored} duplicates ignored.`;
+  } else if (d.status === 'FAILED') {
+    res.innerHTML = `<b style="color:var(--bad)">Run failed.</b> ${esc(d.error || '')}`;
+  } else res.textContent = '';
+  // slide 5 live evidence
+  if (d.status === 'COMPLETED') document.getElementById('svDup').textContent = d.duplicates_ignored
+    ? `The retry found ${d.duplicates_ignored} keys already there and skipped them. ${d.invites_sent} people, ${d.invites_sent} invites.`
+    : `${d.invites_sent} people, ${d.invites_sent} invites. A retried step finds its keys already there and skips them.`;
+  const tools = steps.filter(s => s.kind === 'tool');
+  const savedTools = [...new Set(tools.filter(s => s.status === 'done' && !retried.has(s.name)).map(s => LABELS[s.name] || s.name))];
+  const llm = steps.filter(s => s.kind === 'llm' && s.status === 'done').length;
+  if (tools.length) {
+    document.getElementById('svSaved').textContent =
+      (savedTools.length ? savedTools.join(', ') + ', ' : '') + llm + ' Claude decisions. Not run again after the restart.';
+    document.getElementById('svRetried').textContent = retried.size
+      ? [...retried].map(n => LABELS[n] || n).join(', ') + ': cut short on pid ' + pids[0] + ', run again on pid ' + pids[pids.length - 1] + '.'
+      : 'nothing yet (no crash in this run).';
+  }
+}
+
+function renderInvites(d) {
+  if (!d) return;
+  const sent = d.sent || [];
+  document.getElementById('nSent').textContent = sent.length;
+  document.getElementById('nDup').textContent = d.duplicates_ignored || 0;
+  const box = document.getElementById('invites');
+  if (box.childElementCount !== sent.length) {
+    box.innerHTML = sent.map(p => `<div class="inv"><b>${esc(p.name)}</b><div class="who">${esc(p.role)} · ${esc(p.company)}</div>` +
+      `<div class="why">${esc(p.reason)}</div></div>`).join('');
+  }
+}
+
+async function tick() {
+  try {
+    const h = await api('/');
+    setDown(h.status !== 200);
+  } catch (_) { setDown(true); }
+  if (!workerUp) {
+    if (slides[cur].id === 's-run') { const st = document.getElementById('runStatus'); st.textContent = 'worker down'; st.className = 'status DOWN'; }
+    return;
+  }
+  try {
+    if (runId) {
+      const r = await api('/runs/' + encodeURIComponent(runId));
+      if (r.body) { lastRun = r.body; renderRun(r.body); }
+    } else renderRun(null);
+    if (slides[cur].id === 's-inv') {
+      const q = runId ? '?run_id=' + encodeURIComponent(runId) : '';
+      const r = await api('/invites' + q);
+      renderInvites(r.body);
+    }
+  } catch (_) { setDown(true); }
+}
+
+document.getElementById('startBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('startBtn');
+  btn.disabled = true;
+  runId = 'doorman-' + Date.now().toString(36).slice(-6);
+  localStorage.setItem('doorman.run', runId);
+  document.getElementById('invites').innerHTML = '';
+  const body = { id: runId, wait: false };
+  const mode = document.getElementById('killMode').value;
+  if (mode === 'review') body.kill_after_seconds = 5;
+  if (mode === 'invites') body.kill_after_invites = 5;
+  renderRun({ status: 'PENDING', steps: [] });
+  try {
+    await api('/crash/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (_) { setDown(true); }
+  btn.disabled = false;
+  tick();
+});
+
+show(0);
+setInterval(tick, 1500);
+</script>
+</body>
+</html>

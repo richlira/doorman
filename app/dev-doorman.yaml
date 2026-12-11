@@ -1,0 +1,15 @@
+version: 1
+common:
+  appLogDestination: console
+apps:
+  - appID: doorman
+    appDirPath: ./
+    # Keys are loaded from the machine's key file at start; nothing is written to the project.
+    command: ["bash", "-c", "set -a; [ -f ~/.env_keys ] && . ~/.env_keys; set +a; exec python doorman.py"]
+    appHost: 127.0.0.1
+    appPort: 4612
+    env:
+      APP_PORT: "4612"
+      APP_HOST: "127.0.0.1"
+      DOORMAN_MODEL: "anthropic/claude-sonnet-5-5"
+      CRASH_DELAY_SECONDS: "10"

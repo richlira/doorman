@@ -1,0 +1,14 @@
+BUILD.md
+CLAUDE.md
+.env
+.env.*
+__pycache__/
+.venv/
+*.db
+*.sqlite
+SUBMISSION-draft.md
+diagrid-quickstarts/
+.claude/
+*.db-wal
+*.db-shm
+*.log
