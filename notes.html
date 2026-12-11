@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#141413">
+<title>Doorman notes</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root { --terra: #D97757; --cream: #FAF9F5; --ink: #141413; --gray: #8F8C84;
+    --disp: "Anthropic Serif Display", Georgia, serif; --text: "Anthropic Serif Text", Georgia, serif;
+    --sans: "Anthropic Sans Display", -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--cream); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 12px); }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .slide { font-family: var(--disp); font-size: 58px; font-weight: 500; line-height: 1; letter-spacing: -0.02em; }
+  .title { font-size: 22px; color: #b9b4a8; margin-top: 6px; }
+  .pills { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .pill { font-size: 15px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #2a2a2a; color: #b9b4a8; white-space: nowrap; }
+  .pill.up { background: #173d2a; color: #7ee2a8; }
+  .pill.down { background: #5c1418; color: #ffb3b6; }
+  .main { flex: 1; overflow-y: auto; margin: 16px 0 12px; display: flex; flex-direction: column; gap: 16px; }
+  .do { background: var(--terra); color: var(--ink); border-radius: 18px; padding: 16px 18px; font-size: 27px; line-height: 1.28; font-weight: 600; }
+  .do.alert { background: #d7262e; color: #fff; }
+  .do code { font-family: ui-monospace, Menlo, monospace; font-size: 0.82em; background: rgba(0,0,0,0.12); padding: 0 0.25em; border-radius: 6px; }
+  .label { font-size: 15px; letter-spacing: 0.12em; color: #8f8a7e; font-weight: 700; margin-bottom: 4px; }
+  .do .label { color: rgba(0,0,0,0.55); }
+  .do.alert .label { color: rgba(255,255,255,0.8); }
+  .say { font-family: var(--text); font-size: 34px; line-height: 1.33; font-weight: 400; }
+  .meta { font-size: 17px; color: #8f8a7e; }
+  .btns { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 10px; }
+  button { font: inherit; font-size: 24px; font-weight: 700; height: 72px; border-radius: 18px; border: 0; background: #2d2d2d; color: #f4f1ea; }
+  button:active { transform: scale(0.97); background: #3a3a3a; }
+  #start { background: var(--cream); color: var(--ink); }
+  #start:disabled { opacity: 0.25; }
+  .stale .main { opacity: 0.45; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div><div class="slide" id="slide">-</div><div class="title" id="title">Waiting for the deck...</div></div>
+    <div class="pills"><span class="pill" id="deck">deck ?</span><span class="pill" id="worker">worker ?</span></div>
+  </div>
+  <div class="main">
+    <div class="do" id="doBox"><div class="label">DO</div><div id="do">Open the deck on the Mac.</div></div>
+    <div><div class="label">SAY</div><div class="say" id="say"></div></div>
+    <div class="meta" id="meta"></div>
+  </div>
+  <div class="btns">
+    <button id="prev">Back</button>
+    <button id="start">Start run</button>
+    <button id="next">Next</button>
+  </div>
+<script>
+const SYNC = new URLSearchParams(location.search).get('sync') ||
+  (location.hostname.endsWith('.ts.net') ? 'https://' + location.hostname + ':8461' : 'http://127.0.0.1:4613');
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// The cue may carry <b> and <code>; escape everything, then allow only those two tags back.
+const safe = s => esc(s).replace(/&lt;(\/?)(b|code)&gt;/g, '<$1$2>');
+
+async function poll() {
+  try {
+    const r = await fetch(SYNC + '/state', { cache: 'no-store' });
+    const j = await r.json();
+    const s = j.state;
+    const live = s && j.age !== null && j.age < 6;
+    document.body.classList.toggle('stale', !live);
+    $('deck').textContent = live ? 'deck live' : 'deck not connected';
+    $('deck').className = 'pill ' + (live ? 'up' : 'down');
+    if (!s) return;
+    $('slide').textContent = s.slide + ' / ' + s.total;
+    $('title').textContent = s.title || '';
+    $('do').innerHTML = safe(s.do);
+    $('doBox').classList.toggle('alert', !!s.alert);
+    $('say').textContent = s.say || '';
+    $('worker').textContent = s.workerUp === false ? 'worker down' : s.workerUp ? 'worker up' : 'worker ?';
+    $('worker').className = 'pill ' + (s.workerUp === false ? 'down' : s.workerUp ? 'up' : '');
+    $('meta').textContent = [s.time ? 'About ' + s.time : '', s.runId ? 'Run ' + s.runId + (s.status ? ' · ' + s.status : '') : ''].filter(Boolean).join('   ');
+    $('start').disabled = !s.isRun;
+  } catch (_) {
+    $('deck').textContent = 'sync down'; $('deck').className = 'pill down';
+  }
+}
+async function send(cmd) {
+  try { await fetch(SYNC + '/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd }) }); } catch (_) {}
+  if (navigator.vibrate) navigator.vibrate(15);
+  setTimeout(poll, 250);
+}
+$('prev').onclick = () => send('prev');
+$('next').onclick = () => send('next');
+$('start').onclick = () => send('start');
+// Keep the phone screen on while presenting.
+let lock = null;
+async function wake() { try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } } catch (_) {} }
+document.addEventListener('click', wake);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+poll();
+setInterval(poll, 600);
+</script>
+</body>
+</html>

@@ -6,46 +6,52 @@
 <title>Doorman: a waitlist agent that won't quit</title>
 <style>
   :root {
-    --bg: #f7f5f0; --ink: #1d1d1b; --muted: #6b6a66; --line: #dcd8cf;
-    --ok: #1f7a4d; --run: #b5650d; --bad: #c0262d; --card: #ffffff; --accent: #2b4c7e;
+    --bg: #FAF9F5; --ink: #141413; --muted: #8F8C84; --line: #E8E6DC; --sand2: #F0EEE6; --body: #3D3C38;
+    --ok: #3F7D58; --run: #D97757; --bad: #B8333A; --card: #FFFFFF; --accent: #D97757; --blue: #5B8FCC;
+    --disp: "Anthropic Serif Display", Georgia, "Times New Roman", serif;
+    --text: "Anthropic Serif Text", Georgia, serif;
+    --sans: "Anthropic Sans Display", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    font-family: var(--text); -webkit-font-smoothing: antialiased; }
   .slide { display: none; position: absolute; inset: 0; padding: 5vh 6vw 9vh; flex-direction: column; gap: 2.2vh; overflow: hidden; }
   .slide.active { display: flex; }
-  h1 { font-size: clamp(40px, 7vw, 110px); margin: 0; letter-spacing: -0.02em; line-height: 1.02; }
-  h2 { font-size: clamp(30px, 4.4vw, 68px); margin: 0; letter-spacing: -0.01em; }
-  .sub { font-size: clamp(22px, 2.8vw, 42px); color: var(--muted); margin: 0; line-height: 1.25; }
+  h1 { font-family: var(--disp); font-weight: 500; font-size: clamp(44px, 7.6vw, 120px); margin: 0; letter-spacing: -0.015em; line-height: 1.02; }
+  .kicker { font-family: var(--sans); font-weight: 600; font-size: clamp(13px, 1.2vw, 18px); letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+  .hot { color: var(--accent); }
+  h2 { font-family: var(--disp); font-weight: 500; font-size: clamp(32px, 4.6vw, 70px); margin: 0; letter-spacing: -0.01em; line-height: 1.05; }
+  .sub { font-family: var(--disp); font-style: italic; font-size: clamp(24px, 3vw, 46px); color: var(--body); margin: 0; line-height: 1.25; }
   .quote { font-size: clamp(24px, 3vw, 46px); border-left: 8px solid var(--accent); padding-left: 2vw; margin: 4vh 0 0; line-height: 1.3; }
-  .live { display: inline-block; background: var(--bad); color: #fff; font-size: 0.45em; padding: 0.2em 0.55em;
+  .live { display: inline-block; font-family: var(--sans); font-weight: 600; background: var(--accent); color: #fff; font-size: 0.45em; padding: 0.2em 0.55em;
     border-radius: 8px; vertical-align: middle; letter-spacing: 0.06em; margin-right: 0.4em; }
   .stack { display: grid; grid-template-columns: auto 1fr; gap: 2.4vh 3vw; font-size: clamp(24px, 3vw, 46px); margin-top: 3vh; }
-  .stack b { white-space: nowrap; }
-  .stack span { color: var(--muted); }
-  button { font: inherit; font-size: clamp(20px, 2.2vw, 34px); padding: 0.45em 1.1em; border-radius: 14px;
+  .stack b { white-space: nowrap; font-family: var(--disp); font-weight: 500; color: var(--accent); }
+  .stack span { color: var(--body); }
+  button { font: inherit; font-family: var(--sans); font-weight: 600; font-size: clamp(20px, 2.2vw, 34px); padding: 0.45em 1.1em; border-radius: 14px;
     border: 3px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; }
   button.ghost { background: transparent; color: var(--ink); }
   button:disabled { opacity: 0.4; cursor: default; }
   .row { display: flex; gap: 1.4vw; align-items: center; flex-wrap: wrap; }
   select { font: inherit; font-size: clamp(16px, 1.6vw, 24px); padding: 0.4em; border-radius: 10px; border: 2px solid var(--line); background: #fff; }
-  .idbox { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(22px, 2.6vw, 40px);
+  .idbox { font-family: var(--mono); font-size: clamp(22px, 2.6vw, 40px);
     background: var(--card); border: 3px solid var(--line); border-radius: 14px; padding: 0.35em 0.7em; }
-  .label { color: var(--muted); font-size: clamp(14px, 1.3vw, 20px); text-transform: uppercase; letter-spacing: 0.08em; }
+  .label { font-family: var(--sans); font-weight: 600; color: var(--muted); font-size: clamp(14px, 1.3vw, 20px); text-transform: uppercase; letter-spacing: 0.08em; }
   .grid2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 3vw; flex: 1; min-height: 0; }
   .steps { display: flex; flex-direction: column; gap: 0.9vh; overflow: auto; }
-  .step { display: grid; grid-template-columns: 1.2em 1fr auto; gap: 0.8em; align-items: center; background: var(--card);
+  .step { display: grid; grid-template-columns: 1.2em 1fr auto; gap: 0.8em; align-items: center; background: var(--sand2); border-color: transparent !important;
     border: 2px solid var(--line); border-radius: 12px; padding: 0.45em 0.8em; font-size: clamp(17px, 1.75vw, 28px); }
   .step .dot { width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--muted); }
   .step.done .dot { background: var(--ok); }
   .step.running .dot { background: var(--run); animation: pulse 0.9s infinite alternate; }
-  .step.interrupted { border-color: var(--bad); }
+  .step.interrupted { box-shadow: inset 0 0 0 2px var(--bad); }
   .step.interrupted .dot { background: var(--bad); }
   .step > span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .step .meta { color: var(--muted); font-size: 0.75em; font-family: ui-monospace, Menlo, Consolas, monospace; }
   .step.llm { opacity: 0.7; font-size: clamp(14px, 1.4vw, 22px); }
   @keyframes pulse { from { opacity: 1; } to { opacity: 0.25; } }
-  .status { font-size: clamp(30px, 4vw, 64px); font-weight: 700; }
+  .status { font-family: var(--disp); font-size: clamp(32px, 4.2vw, 66px); font-weight: 500; }
   .status.RUNNING, .status.PENDING { color: var(--run); }
   .status.COMPLETED { color: var(--ok); }
   .status.FAILED, .status.DOWN { color: var(--bad); }
@@ -56,44 +62,94 @@
   body.down .slide.livecheck { box-shadow: inset 0 0 0 14px var(--bad); background: #fbeaea; }
   body.down .slide.livecheck .downmsg { display: block; }
   .counter { display: flex; gap: 4vw; }
-  .counter > div { background: var(--card); border: 3px solid var(--line); border-radius: 16px; padding: 1.2vh 2vw; }
-  .counter .n { font-size: clamp(44px, 6vw, 96px); font-weight: 800; line-height: 1; }
+  .counter > div { background: var(--sand2); border: 0; border-radius: 16px; padding: 1.2vh 2vw; }
+  .counter .n { font-family: var(--disp); font-size: clamp(48px, 6.4vw, 100px); font-weight: 500; line-height: 1; }
   .counter .dup .n { color: var(--accent); }
   .invites { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2vh 1.4vw; overflow: auto; flex: 1; align-content: start; }
-  .inv { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 0.4em 0.7em; animation: pop 0.35s ease-out; }
-  .inv b { font-size: clamp(15px, 1.4vw, 22px); }
+  .inv { background: var(--sand2); border: 0; border-radius: 12px; padding: 0.4em 0.7em; animation: pop 0.35s ease-out; }
+  .inv b { font-family: var(--disp); font-weight: 500; font-size: clamp(15px, 1.4vw, 22px); }
   .inv .who { color: var(--muted); font-size: clamp(12px, 1.1vw, 17px); }
   .inv .why { font-size: clamp(12px, 1.0vw, 16px); margin-top: 0.2em; line-height: 1.25; }
   @keyframes pop { from { transform: scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
   ul.survived { font-size: clamp(22px, 2.5vw, 40px); line-height: 1.4; margin: 1vh 0 0; padding-left: 1.2em; }
   ul.survived li { margin-bottom: 1.2vh; }
-  code { font-family: ui-monospace, Menlo, Consolas, monospace; background: #ebe7de; padding: 0.05em 0.3em; border-radius: 6px; }
+  ul.survived li::marker { color: var(--accent); }
+  ul.survived b { font-family: var(--disp); font-weight: 500; color: var(--accent); }
+  code { font-family: var(--mono); background: rgba(20,20,19,.06); padding: 0.05em 0.3em; border-radius: 6px; }
   .shot { max-width: 100%; max-height: 38vh; border: 2px solid var(--line); border-radius: 12px; align-self: flex-start; }
-  footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 1.4vh 6vw; display: flex; justify-content: space-between;
+  footer { font-family: var(--sans); position: fixed; left: 0; right: 0; bottom: 0; padding: 1.4vh 6vw; display: flex; justify-content: space-between;
     color: var(--muted); font-size: clamp(13px, 1.2vw, 18px); pointer-events: none; }
   #health.bad { color: var(--bad); font-weight: 700; }
   #health.good { color: var(--ok); }
   a { color: var(--accent); }
-  #cue { position: fixed; left: 6vw; right: 6vw; bottom: 4.6vh; background: #fff6d8; border: 2px dashed var(--run);
+  #cue { position: fixed; left: 6vw; right: 6vw; bottom: 4.6vh; background: var(--sand2); border: 1.5px dashed var(--accent); font-family: var(--sans);
     border-radius: 12px; padding: 0.55em 0.9em; font-size: clamp(15px, 1.5vw, 23px); line-height: 1.35; z-index: 5; }
   #cue .who { font-weight: 800; color: var(--run); letter-spacing: 0.06em; margin-right: 0.5em; }
   #cue code { background: #fff; border: 1px solid var(--line); font-size: 1.05em; }
   body.cues .slide { padding-bottom: 17vh; }
   body:not(.cues) #cue { display: none; }
+  /* story slide */
+  .story { display: grid; grid-template-columns: 1.1fr 1fr; gap: 4vw; flex: 1; min-height: 0; align-items: center; }
+  .cap { font-family: var(--disp); font-weight: 500; font-size: clamp(30px, 3.8vw, 60px); line-height: 1.1; min-height: 3.4em; transition: opacity .35s; }
+  .cap.fade { opacity: 0; }
+  .beats { display: flex; gap: 10px; margin-top: 2vh; }
+  .beats i { width: 3.2vw; max-width: 46px; height: 6px; border-radius: 3px; background: var(--line); transition: background .3s; }
+  .beats i.on { background: var(--accent); }
+  .people { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, 1fr); gap: 1.2vh 0.9vw; margin-bottom: 1vh; }
+  .p { aspect-ratio: 1; border-radius: 50%; background: var(--line); position: relative; transition: all .35s; display: grid; place-items: center;
+    font-family: var(--sans); font-weight: 700; color: #FAF9F5; font-size: clamp(11px, 1.1vw, 17px); }
+  .p.out { opacity: .22; transform: scale(.82); }
+  .p.pick { background: var(--sand2); box-shadow: inset 0 0 0 3px var(--accent); }
+  .p.sent { background: var(--accent); box-shadow: none; }
+  .p.sent::after { content: "\2713"; color: #FAF9F5; }
+  .p.skip { background: var(--blue); box-shadow: none; animation: blink .5s 2; }
+  .p.skip::after { content: "="; color: #FAF9F5; }
+  @keyframes blink { 50% { transform: scale(1.18); } }
+  .side { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4vh 1vw; }
+  .box { background: var(--sand2); border-radius: 16px; padding: 1.2vh 1.1vw; display: flex; justify-content: space-between; align-items: center; transition: all .3s;
+    font-family: var(--sans); font-weight: 600; font-size: clamp(13px, 1.25vw, 21px); }
+  .box .v { font-family: var(--disp); font-weight: 500; font-size: 1.5em; }
+  .box.dead { background: var(--bad); color: #FAF9F5; }
+  .box.alive { box-shadow: inset 0 0 0 3px var(--ok); }
+  .box.glow { box-shadow: inset 0 0 0 3px var(--accent); }
+  .box .mono { font-family: var(--mono); font-size: .95em; }
+  .flash { position: absolute; inset: 0; background: var(--bad); opacity: 0; pointer-events: none; }
+  .flash.go { animation: flash .7s ease-out; }
+  @keyframes flash { 0% { opacity: .35; } 100% { opacity: 0; } }
 </style>
 </head>
-<body class="cues">
+<body>
 
 <!-- 1 -->
-<section class="slide">
-  <h1>Doorman.</h1>
+<section class="slide" id="s-title">
+  <div class="kicker">Durable Agents Hack Day <span style="color:var(--muted)">/ Diagrid, CrewAI, Claude</span></div>
+  <h1>Doorman<span class="hot">.</span></h1>
   <p class="sub">A waitlist agent that won't quit.</p>
   <p class="quote">"I run 50+ Claude community events.<br>Approving waitlists by hand is my Tuesday."</p>
   <p class="note" style="margin-top:auto">Doorman reads the waitlist, Claude picks who gets in and says why,<br>and the invites go out once per person, even if the worker dies halfway.</p>
 </section>
 
-<!-- 2 -->
-<section class="slide">
+<!-- 2: the story, animated -->
+<section class="slide" id="s-story">
+  <div class="flash" id="stFlash"></div>
+  <div class="kicker">The story</div>
+  <div class="story">
+    <div>
+      <div class="cap" id="stCap">A waitlist of 30 people. 12 seats.</div>
+      <div class="beats" id="stBeats"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="side">
+      <div class="people" id="stPeople"></div>
+      <div class="box" id="stWorker"><span>Worker</span><span class="v" id="stWorkerV">running</span></div>
+      <div class="box" id="stRun"><span>Run in Diagrid</span><span class="mono" id="stRunV">doorman-42</span></div>
+      <div class="box"><span>Invites sent</span><span class="v" id="stSent">0</span></div>
+      <div class="box"><span>Duplicates skipped</span><span class="v hot" id="stSkip">0</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" id="s-stack">
   <h2>The stack</h2>
   <div class="stack">
     <b>Diagrid</b><span>Durable execution. Every step is recorded. A dead worker resumes the same run.</span>
@@ -141,8 +197,8 @@
   <div class="invites" id="invites"></div>
 </section>
 
-<!-- 5 -->
-<section class="slide">
+<!-- 6 -->
+<section class="slide" id="s-end">
   <h2>What survived</h2>
   <ul class="survived">
     <li><b>Saved by Diagrid:</b> <span id="svSaved">the waitlist read, Claude's decisions, every finished step.</span></li>
@@ -171,10 +227,51 @@ let lastRun = null;
 document.getElementById('repoLink').href = REPO_URL;
 document.getElementById('repoLink').textContent = REPO_URL.replace('https://', '');
 
+
+// ── Story animation (slide 2): plays on a loop while the slide is visible ──
+const ST_PICKS = [0, 2, 4, 7, 9, 11, 14, 17, 19, 22, 25, 28];
+const ST_BEATS = [
+  [0, 'A waitlist of 30 people. 12 seats.'],
+  [1700, 'Claude picks 12 and writes why.'],
+  [4300, 'Doorman sends the invites, one by one.'],
+  [7000, 'Halfway through, the worker dies.'],
+  [9000, 'Diagrid hands the same run to a new worker.'],
+  [10800, 'The retry skips the 5 already invited. Nobody gets two.'],
+];
+let stTimers = [];
+function stAt(ms, fn) { stTimers.push(setTimeout(fn, ms)); }
+function stStop() { stTimers.forEach(clearTimeout); stTimers = []; }
+function stPlay() {
+  stStop();
+  const box = document.getElementById('stPeople');
+  box.innerHTML = Array.from({ length: 30 }, () => '<div class="p"></div>').join('');
+  const P = [...box.children];
+  const $s = id => document.getElementById(id);
+  $s('stSent').textContent = 0; $s('stSkip').textContent = 0;
+  $s('stWorker').className = 'box alive'; $s('stWorkerV').textContent = 'running';
+  $s('stRun').className = 'box';
+  ST_BEATS.forEach(([t, text], i) => stAt(t, () => {
+    const c = $s('stCap'); c.classList.add('fade');
+    setTimeout(() => { c.textContent = text; c.classList.remove('fade'); }, 250);
+    [...$s('stBeats').children].forEach((b, k) => b.classList.toggle('on', k <= i));
+  }));
+  P.forEach((p, i) => { if (!ST_PICKS.includes(i)) stAt(1900, () => p.classList.add('out')); });
+  ST_PICKS.forEach((i, k) => stAt(2000 + k * 120, () => P[i].classList.add('pick')));
+  ST_PICKS.slice(0, 5).forEach((i, k) => stAt(4600 + k * 450, () => { P[i].classList.add('sent'); $s('stSent').textContent = k + 1; }));
+  stAt(7000, () => { $s('stWorker').className = 'box dead'; $s('stWorkerV').textContent = 'down';
+    const f = $s('stFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); });
+  stAt(9000, () => { $s('stWorker').className = 'box alive'; $s('stWorkerV').textContent = 'new worker'; $s('stRun').className = 'box glow'; });
+  ST_PICKS.slice(0, 5).forEach((i, k) => stAt(11000 + k * 220, () => { P[i].classList.remove('sent'); P[i].classList.add('skip'); $s('stSkip').textContent = k + 1; }));
+  ST_PICKS.slice(5).forEach((i, k) => stAt(12400 + k * 380, () => { P[i].classList.add('sent'); $s('stSent').textContent = 6 + k; }));
+  ST_PICKS.slice(0, 5).forEach(i => stAt(13300, () => { P[i].classList.remove('skip'); P[i].classList.add('sent'); }));
+  stAt(18000, () => { if (slides[cur].id === 's-story') stPlay(); });
+}
+
 function show(i) {
   cur = Math.max(0, Math.min(slides.length - 1, i));
   slides.forEach((s, k) => s.classList.toggle('active', k === cur));
   document.getElementById('pager').textContent = (cur + 1) + ' / ' + slides.length;
+  if (slides[cur].id === 's-story') stPlay(); else stStop();
   tick();
 }
 document.addEventListener('keydown', e => {
@@ -265,26 +362,67 @@ function killText() {
   const m = document.getElementById('killMode').value;
   return m === 'invites' ? 'after the 5th invite' : m === 'review' ? '5 s into step 2' : 'never (no kill selected)';
 }
-function setCue(html) { document.getElementById('cue').innerHTML = '<span class="who">YOU</span>' + html; }
-function updateCue() {
+// Presenter cue: what to DO and what to SAY. Shown in the yellow bar and pushed to the
+// phone notes (notes.html) through presenter/sync.py.
+const SYNC = new URLSearchParams(location.search).get('sync') ||
+  (location.hostname.endsWith('.ts.net') ? 'https://' + location.hostname + ':8461' : 'http://127.0.0.1:4613');
+const TITLES = { 's-title': 'Doorman', 's-story': 'The story', 's-stack': 'The stack', 's-run': 'LIVE: Run it, kill it', 's-inv': 'LIVE: Nobody gets two invites', 's-end': 'What survived' };
+function computeCue() {
   const id = slides[cur].id, d = lastRun;
   const pids = d && d.steps ? [...new Set(d.steps.map(s => s.worker_pid))] : [];
-  if (cur === 0) return setCue('Say the opening line: "I run 50+ Claude community events. Approving waitlists by hand is my Tuesday." (15 s) Then press the right arrow.');
-  if (cur === 1) return setCue('One line per piece: Diagrid keeps the run alive, CrewAI is the agent, Claude decides, SQLite blocks duplicate invites. (15 s) Right arrow.');
+  if (id === 's-title') return { time: '15 s', do: 'Say the opening line. Then next slide.',
+    say: 'I run 50+ Claude community events. Approving waitlists by hand is my Tuesday. Doorman reads the waitlist, Claude picks who gets in and says why, and every invite goes out exactly once, even if the worker dies halfway.' };
+  if (id === 's-story') return { time: '18 s', do: 'Let the animation play once. Then next slide.',
+    say: 'Here is the story. Thirty people want in, twelve seats. Claude picks twelve and says why. Doorman sends the invites, and halfway through, the worker dies. Diagrid hands the same run to a new worker. The five already invited are skipped, the other seven go out. Nobody gets two invites.' };
+  if (id === 's-stack') return { time: '15 s', do: 'One line per piece. Then next slide.',
+    say: 'Four pieces. Diagrid keeps the run alive. CrewAI is the agent. Claude is the brain. SQLite makes sure nobody gets two invites.' };
   if (id === 's-run') {
     const mid = d && ['RUNNING', 'PENDING'].includes(d.status) && (d.steps || []).length;
-    if (workerUp === false && !mid) return setCue('Start the worker first. In the terminal: <code>cd ~/dev/labs/doorman/app && ./run-worker.sh</code> and wait for <b>worker up</b> at the bottom left.');
-    if (workerUp === false) return setCue('The worker is dead. That is the crash. In the terminal run <code>./run-worker.sh</code> and send nothing else. Say: "The run lives in Diagrid, not in the process."');
+    if (workerUp === false && !mid) return { alert: true, do: 'Start the worker in the terminal: <code>cd ~/dev/labs/doorman/app && ./run-worker.sh</code>. Wait for "worker up".', say: '' };
+    if (workerUp === false) return { alert: true, do: 'Terminal: <b>up arrow + Enter</b> (<code>./run-worker.sh</code>). Send nothing else.',
+      say: 'The worker just died in the middle of the run. I restart it with the same app ID, and that is all I do. The run lives in Diagrid, not in this process.' };
     if (!runId || !d || d.status === 'NOT_FOUND' || (d.status === 'PENDING' && !(d.steps || []).length))
-      return setCue('Press <b>Start run</b>. The worker will kill itself ' + killText() + '. Say: "Doorman reads 30 people and Claude picks 12."');
-    if (d.status === 'COMPLETED') return setCue('Say: "Same instance ID ' + esc(runId) + ' finished' + (pids.length > 1 ? ' on a new worker. Only the step that was cut ran again."' : '."') + ' Right arrow for the invites.');
-    if (d.status === 'FAILED') return setCue('The run failed. Press <b>Start run</b> again.');
-    if (pids.length > 1) return setCue('Same instance ID, new worker (pid ' + pids[pids.length - 1] + '). Touch nothing: Diagrid handed the run back. Point at the red <b>interrupted</b> step and the retry below it.');
-    return setCue('Claude is working. Narrate each step as it turns green. The worker dies ' + killText() + ' and this slide goes red.');
+      return { do: 'Press <b>Start run</b>. The worker kills itself ' + killText() + '.',
+        say: 'Thirty people on the waitlist, twelve seats. Watch the instance ID: that is the run, and it lives in Diagrid, not in this process.' };
+    if (d.status === 'COMPLETED') return { do: 'Next slide.', say: 'Same instance ID, ' + runId + ', finished' + (pids.length > 1 ? ' on a new worker. Only the step that was cut ran again.' : '.') };
+    if (d.status === 'FAILED') return { alert: true, do: 'The run failed. Press <b>Start run</b> again.', say: '' };
+    if (pids.length > 1) return { do: 'Touch nothing. Point at the red <b>interrupted</b> step and the retry below it.',
+      say: 'Same instance ID, new process. Diagrid handed the run back. Reading the list and reviewing history do not run again. Only the step that was cut retries.' };
+    return { do: 'Wait. The worker dies ' + killText() + ' and the slide goes red.',
+      say: 'Claude reads the list, reviews each person\'s history, and starts sending invites. Diagrid saves every step as it finishes.' };
   }
-  if (id === 's-inv') return setCue('Point at <b>Duplicates ignored</b>. Say: "The retry hit the same keys, instance ID plus person. Nobody got two invites." Read one reason from Claude. (20 s) Right arrow.');
-  return setCue('Switch to the Diagrid console tab: Agents, doorman, run <code>' + esc(runId || 'your run id') + '</code>. Show the history: saved steps, the retried step. End on the repo link. (20 s)');
+  if (id === 's-inv') return { time: '20 s', do: 'Point at <b>Duplicates ignored</b>. Read one reason. Then next slide.',
+    say: (lastRun && lastRun.duplicates_ignored ? lastRun.invites_sent + ' invites, ' + lastRun.duplicates_ignored + ' duplicates ignored. The retry tried those people again, but each invite has a fixed key, instance ID plus person ID, so they were skipped. ' : 'Each invite has a fixed key, instance ID plus person ID, so a retry can never send it twice. ') + 'Nobody got two invites. And every reason here was written by Claude.' };
+  return { time: '20 s', do: 'Open the Diagrid tab: Agents, doorman, run <code>' + esc(runId || 'your run id') + '</code>. Show the history. End on the repo link.',
+    say: 'In Diagrid you can see every step that was saved, and the one that ran twice. Doorman: a waitlist agent that won\'t quit. The code is on GitHub.' };
 }
+let lastPush = 0;
+function updateCue() {
+  const c = computeCue();
+  document.getElementById('cue').innerHTML = '<span class="who">YOU</span>' + c.do + (c.say ? ' Say: "' + esc(c.say) + '"' : '');
+  const now = Date.now();
+  if (now - lastPush < 400) return;
+  lastPush = now;
+  const state = { slide: cur + 1, total: slides.length, title: TITLES[slides[cur].id], isRun: slides[cur].id === 's-run', workerUp, runId,
+    status: lastRun ? lastRun.status : null, ...c };
+  fetch(SYNC + '/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }).catch(() => {});
+}
+// Commands from the phone: next, prev, start.
+let cmdSeq = null;
+async function pollCmds() {
+  try {
+    const r = await fetch(SYNC + '/cmd?after=' + (cmdSeq ?? 0), { cache: 'no-store' });
+    const j = await r.json();
+    if (cmdSeq === null) { cmdSeq = j.last; return; }   // ignore commands sent before this page opened
+    for (const c of j.cmds) {
+      cmdSeq = Math.max(cmdSeq, c.seq);
+      if (c.cmd === 'next') show(cur + 1);
+      if (c.cmd === 'prev') show(cur - 1);
+      if (c.cmd === 'start') { if (slides[cur].id !== 's-run') show(slides.findIndex(x => x.id === 's-run')); document.getElementById('startBtn').click(); }
+    }
+  } catch (_) {}
+}
+setInterval(pollCmds, 500);
 
 async function tick() {
   try { updateCue(); } catch (_) {}
