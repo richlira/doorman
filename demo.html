@@ -74,9 +74,15 @@
   #health.bad { color: var(--bad); font-weight: 700; }
   #health.good { color: var(--ok); }
   a { color: var(--accent); }
+  #cue { position: fixed; left: 6vw; right: 6vw; bottom: 4.6vh; background: #fff6d8; border: 2px dashed var(--run);
+    border-radius: 12px; padding: 0.55em 0.9em; font-size: clamp(15px, 1.5vw, 23px); line-height: 1.35; z-index: 5; }
+  #cue .who { font-weight: 800; color: var(--run); letter-spacing: 0.06em; margin-right: 0.5em; }
+  #cue code { background: #fff; border: 1px solid var(--line); font-size: 1.05em; }
+  body.cues .slide { padding-bottom: 17vh; }
+  body:not(.cues) #cue { display: none; }
 </style>
 </head>
-<body>
+<body class="cues">
 
 <!-- 1 -->
 <section class="slide">
@@ -147,6 +153,7 @@
   <p class="big" style="margin-top:auto">Repo: <a id="repoLink" href="#">github.com/richlira/doorman</a></p>
 </section>
 
+<div id="cue"></div>
 <footer><span id="health">checking worker...</span><span id="pager"></span></footer>
 
 <script>
@@ -168,6 +175,7 @@ function show(i) {
   tick();
 }
 document.addEventListener('keydown', e => {
+  if (e.key === 'c') { document.body.classList.toggle('cues'); return; }
   if (['ArrowRight', 'PageDown'].includes(e.key)) { show(cur + 1); e.preventDefault(); }
   if (['ArrowLeft', 'PageUp'].includes(e.key)) { show(cur - 1); e.preventDefault(); }
 });
@@ -250,7 +258,33 @@ function renderInvites(d) {
   }
 }
 
+function killText() {
+  const m = document.getElementById('killMode').value;
+  return m === 'invites' ? 'after the 5th invite' : m === 'review' ? '5 s into step 2' : 'never (no kill selected)';
+}
+function setCue(html) { document.getElementById('cue').innerHTML = '<span class="who">YOU</span>' + html; }
+function updateCue() {
+  const id = slides[cur].id, d = lastRun;
+  const pids = d && d.steps ? [...new Set(d.steps.map(s => s.worker_pid))] : [];
+  if (cur === 0) return setCue('Say the opening line: "I run 50+ Claude community events. Approving waitlists by hand is my Tuesday." (15 s) Then press the right arrow.');
+  if (cur === 1) return setCue('One line per piece: Diagrid keeps the run alive, CrewAI is the agent, Claude decides, SQLite blocks duplicate invites. (15 s) Right arrow.');
+  if (id === 's-run') {
+    const mid = d && ['RUNNING', 'PENDING'].includes(d.status) && (d.steps || []).length;
+    if (workerUp === false && !mid) return setCue('Start the worker first. In the terminal: <code>cd ~/dev/labs/doorman/app && ./run-worker.sh</code> and wait for <b>worker up</b> at the bottom left.');
+    if (workerUp === false) return setCue('The worker is dead. That is the crash. In the terminal run <code>./run-worker.sh</code> and send nothing else. Say: "The run lives in Diagrid, not in the process."');
+    if (!runId || !d || d.status === 'NOT_FOUND' || (d.status === 'PENDING' && !(d.steps || []).length))
+      return setCue('Press <b>Start run</b>. The worker will kill itself ' + killText() + '. Say: "Doorman reads 30 people and Claude picks 12."');
+    if (d.status === 'COMPLETED') return setCue('Say: "Same instance ID ' + esc(runId) + ' finished' + (pids.length > 1 ? ' on a new worker. Only the step that was cut ran again."' : '."') + ' Right arrow for the invites.');
+    if (d.status === 'FAILED') return setCue('The run failed. Press <b>Start run</b> again.');
+    if (pids.length > 1) return setCue('Same instance ID, new worker (pid ' + pids[pids.length - 1] + '). Touch nothing: Diagrid handed the run back. Point at the red <b>interrupted</b> step and the retry below it.');
+    return setCue('Claude is working. Narrate each step as it turns green. The worker dies ' + killText() + ' and this slide goes red.');
+  }
+  if (id === 's-inv') return setCue('Point at <b>Duplicates ignored</b>. Say: "The retry hit the same keys, instance ID plus person. Nobody got two invites." Read one reason from Claude. (20 s) Right arrow.');
+  return setCue('Switch to the Diagrid console tab: Agents, doorman, run <code>' + esc(runId || 'your run id') + '</code>. Show the history: saved steps, the retried step. End on the repo link. (20 s)');
+}
+
 async function tick() {
+  try { updateCue(); } catch (_) {}
   try {
     const h = await api('/');
     setDown(h.status !== 200);
@@ -270,6 +304,7 @@ async function tick() {
       renderInvites(r.body);
     }
   } catch (_) { setDown(true); }
+  try { updateCue(); } catch (_) {}
 }
 
 document.getElementById('startBtn').addEventListener('click', async () => {
