@@ -6,8 +6,8 @@
 <title>Doorman: a waitlist agent that won't quit</title>
 <style>
   :root {
-    --bg: #FAF9F5; --ink: #141413; --muted: #8F8C84; --line: #E8E6DC; --sand2: #F0EEE6; --body: #3D3C38;
-    --ok: #3F7D58; --run: #D97757; --bad: #B8333A; --card: #FFFFFF; --accent: #D97757; --blue: #5B8FCC;
+    --bg: #FEFCEF; --ink: #191919; --muted: #8F8C84; --line: #E8E6DC; --sand2: #F0EEE6; --body: #3D3C38;
+    --ok: #3F7D58; --run: #D97757; --bad: #B8333A; --card: #FFFFFF; --accent: #DA7757; --terra: #DA7757; --cream: #FEFCEF; --peach: #F0A584; --blue: #5B8FCC;
     --disp: "Anthropic Serif Display", Georgia, "Times New Roman", serif;
     --text: "Anthropic Serif Text", Georgia, serif;
     --sans: "Anthropic Sans Display", "Helvetica Neue", Arial, sans-serif;
@@ -18,10 +18,10 @@
     font-family: var(--text); -webkit-font-smoothing: antialiased; }
   .slide { display: none; position: absolute; inset: 0; padding: 5vh 6vw 9vh; flex-direction: column; gap: 2.2vh; overflow: hidden; }
   .slide.active { display: flex; }
-  h1 { font-family: var(--disp); font-weight: 500; font-size: clamp(44px, 7.6vw, 120px); margin: 0; letter-spacing: -0.015em; line-height: 1.02; }
-  .kicker { font-family: var(--sans); font-weight: 600; font-size: clamp(13px, 1.2vw, 18px); letter-spacing: .22em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-family: var(--disp); font-weight: 400; font-size: clamp(48px, 8vw, 130px); margin: 0; letter-spacing: -0.015em; line-height: 1.02; }
+  .kicker { font-family: var(--sans); font-weight: 600; font-size: clamp(14px, 1.35vw, 22px); letter-spacing: .32em; text-transform: uppercase; color: var(--accent); }
   .hot { color: var(--accent); }
-  h2 { font-family: var(--disp); font-weight: 500; font-size: clamp(32px, 4.6vw, 70px); margin: 0; letter-spacing: -0.01em; line-height: 1.05; }
+  h2 { font-family: var(--disp); font-weight: 400; font-size: clamp(32px, 4.6vw, 70px); margin: 0; letter-spacing: -0.01em; line-height: 1.05; }
   .sub { font-family: var(--disp); font-style: italic; font-size: clamp(24px, 3vw, 46px); color: var(--body); margin: 0; line-height: 1.25; }
   .quote { font-size: clamp(24px, 3vw, 46px); border-left: 8px solid var(--accent); padding-left: 2vw; margin: 4vh 0 0; line-height: 1.3; }
   .live { display: inline-block; font-family: var(--sans); font-weight: 600; background: var(--accent); color: #fff; font-size: 0.45em; padding: 0.2em 0.55em;
@@ -88,62 +88,98 @@
   #cue code { background: #fff; border: 1px solid var(--line); font-size: 1.05em; }
   body.cues .slide { padding-bottom: 17vh; }
   body:not(.cues) #cue { display: none; }
-  /* story slide */
-  .story { display: grid; grid-template-columns: 1.1fr 1fr; gap: 4vw; flex: 1; min-height: 0; align-items: center; }
-  .cap { font-family: var(--disp); font-weight: 500; font-size: clamp(30px, 3.8vw, 60px); line-height: 1.1; min-height: 3.4em; transition: opacity .35s; }
-  .cap.fade { opacity: 0; }
-  .beats { display: flex; gap: 10px; margin-top: 2vh; }
-  .beats i { width: 3.2vw; max-width: 46px; height: 6px; border-radius: 3px; background: var(--line); transition: background .3s; }
-  .beats i.on { background: var(--accent); }
-  .people { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, 1fr); gap: 1.2vh 0.9vw; margin-bottom: 1vh; }
-  .p { aspect-ratio: 1; border-radius: 50%; background: var(--line); position: relative; transition: all .35s; display: grid; place-items: center;
-    font-family: var(--sans); font-weight: 700; color: #FAF9F5; font-size: clamp(11px, 1.1vw, 17px); }
-  .p.out { opacity: .22; transform: scale(.82); }
-  .p.pick { background: var(--sand2); box-shadow: inset 0 0 0 3px var(--accent); }
-  .p.sent { background: var(--accent); box-shadow: none; }
-  .p.sent::after { content: "\2713"; color: #FAF9F5; }
-  .p.skip { background: var(--blue); box-shadow: none; animation: blink .5s 2; }
-  .p.skip::after { content: "="; color: #FAF9F5; }
-  @keyframes blink { 50% { transform: scale(1.18); } }
-  .side { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4vh 1vw; }
-  .box { background: var(--sand2); border-radius: 16px; padding: 1.2vh 1.1vw; display: flex; justify-content: space-between; align-items: center; transition: all .3s;
-    font-family: var(--sans); font-weight: 600; font-size: clamp(13px, 1.25vw, 21px); }
-  .box .v { font-family: var(--disp); font-weight: 500; font-size: 1.5em; }
-  .box.dead { background: var(--bad); color: #FAF9F5; }
-  .box.alive { box-shadow: inset 0 0 0 3px var(--ok); }
-  .box.glow { box-shadow: inset 0 0 0 3px var(--accent); }
-  .box .mono { font-family: var(--mono); font-size: .95em; }
-  .flash { position: absolute; inset: 0; background: var(--bad); opacity: 0; pointer-events: none; }
-  .flash.go { animation: flash .7s ease-out; }
-  @keyframes flash { 0% { opacity: .35; } 100% { opacity: 0; } }
+  /* template: terracotta slides */
+  .slide.terra { background: var(--terra); color: var(--cream); }
+  .slide.terra .kicker, .slide.terra .sub, .slide.terra .note { color: var(--cream); }
+  .slide.terra .hot, .slide.terra ul.survived b, .slide.terra ul.survived li::marker { color: var(--ink); }
+  .slide.terra .quote { border-left-color: var(--cream); }
+  .slide.terra a { color: var(--cream); text-decoration-color: var(--ink); }
+  .slide.terra code { background: rgba(25,25,25,.14); }
+  body.onterra footer, body.onterra #health.good { color: var(--cream); }
+  body.onterra #health.bad { color: var(--ink); }
+  /* logos on the stack slide */
+  .stack { grid-template-columns: auto auto 1fr; align-items: center; }
+  .stack img { width: clamp(34px, 3.6vw, 58px); height: clamp(34px, 3.6vw, 58px); object-fit: contain; }
+  /* story slide: Clawd works the door, one beat per key press */
+  .story { display: grid; grid-template-columns: 1fr 1.05fr; gap: 4vw; flex: 1; min-height: 0; align-items: center; }
+  .cap { font-family: var(--disp); font-weight: 400; font-size: clamp(32px, 4vw, 64px); line-height: 1.06; }
+  .sub2 { font-family: var(--text); font-style: italic; font-size: clamp(18px, 2vw, 32px); margin-top: 2vh; opacity: .92; min-height: 2.6em; }
+  .beats { display: flex; gap: 8px; margin-top: 3vh; }
+  .beats i { width: 2.6vw; max-width: 40px; height: 6px; border-radius: 3px; background: rgba(254,252,239,.3); }
+  .beats i.on { background: var(--cream); }
+  .hint { font-family: var(--sans); font-size: clamp(12px, 1.1vw, 16px); letter-spacing: .2em; text-transform: uppercase; margin-top: 2vh; opacity: .7; }
+  .scene { display: flex; flex-direction: column; gap: 1.6vh; }
+  .stage { position: relative; height: 26vh; display: flex; align-items: flex-end; gap: 2vw; }
+  .door { width: 9vw; height: 24vh; background: var(--ink); border-radius: 8px 8px 0 0; display: grid; place-items: start center;
+    color: var(--cream); font-family: var(--sans); font-weight: 600; font-size: clamp(10px, .9vw, 14px); letter-spacing: .25em; padding-top: 1.4vh; }
+  .rope { position: absolute; left: 10vw; bottom: 5vh; width: 6vw; height: 3px; background: var(--ink); opacity: .6; }
+  .clawdWrap { position: relative; width: 13vw; transition: transform .5s cubic-bezier(.3,1.6,.5,1); transform-origin: 50% 100%; }
+  .clawd { width: 100%; display: block; overflow: visible; }
+  .clawd .ko { display: none; }
+  .clawdWrap.down { transform-origin: 50% 55%; transform: rotate(180deg); }
+  .clawdWrap.down .eyes, .clawdWrap.down .shades { display: none; }
+  .clawdWrap.down .ko { display: inline; }
+  .clawdWrap.fresh { animation: popin .6s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes popin { from { transform: translateY(-40%) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  .bubble { position: absolute; left: 80%; bottom: 105%; white-space: nowrap; background: var(--cream); color: var(--ink);
+    font-family: var(--sans); font-weight: 600; font-size: clamp(13px, 1.3vw, 21px); padding: .5em .8em; border-radius: 14px; }
+  .bubble:empty { display: none; }
+  .bubble::after { content: ""; position: absolute; left: 14px; bottom: -8px; border: 8px solid transparent; border-top-color: var(--cream); border-bottom: 0; }
+  .clawdWrap.down .bubble { display: none; }
+  .people { display: grid; grid-template-columns: repeat(10, 1fr); gap: 1vh .8vw; transition: opacity .4s; }
+  .people.hidden { opacity: 0; }
+  .p { aspect-ratio: 1; border-radius: 50%; background: rgba(254,252,239,.35); display: grid; place-items: center; transition: all .35s;
+    transition-delay: calc(var(--i) * 35ms); font-family: var(--sans); font-weight: 700; font-size: clamp(10px, 1vw, 15px); color: var(--terra); }
+  .p.out { opacity: .25; transform: scale(.75); }
+  .p.pick { background: transparent; box-shadow: inset 0 0 0 3px var(--cream); }
+  .p.sent { background: var(--cream); box-shadow: none; }
+  .p.sent::after { content: "\2713"; }
+  .p.skip { background: var(--ink); color: var(--cream); box-shadow: none; }
+  .p.skip::after { content: "="; }
+  .side { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2vh 1vw; }
+  .box { background: rgba(25,25,25,.12); border-radius: 14px; padding: 1vh 1vw; display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--sans); font-weight: 600; font-size: clamp(12px, 1.15vw, 19px); transition: all .3s; }
+  .box .v { font-family: var(--disp); font-size: 1.5em; }
+  .box .mono { font-family: var(--mono); }
+  .box.dead { background: var(--ink); color: var(--cream); }
+  .box.glow { box-shadow: inset 0 0 0 2px var(--cream); }
+  .flash { position: absolute; inset: 0; background: var(--ink); opacity: 0; pointer-events: none; }
+  .flash.go { animation: flash .6s ease-out; }
+  @keyframes flash { 0% { opacity: .5; } 100% { opacity: 0; } }
 </style>
 </head>
 <body>
 
 <!-- 1 -->
-<section class="slide" id="s-title">
-  <div class="kicker">Durable Agents Hack Day <span style="color:var(--muted)">/ Diagrid, CrewAI, Claude</span></div>
+<section class="slide terra" id="s-title">
+  <div class="kicker">Durable Agents Hack Day <span style="opacity:.65">/ Diagrid, CrewAI, Claude</span></div>
   <h1>Doorman<span class="hot">.</span></h1>
   <p class="sub">A waitlist agent that won't quit.</p>
   <p class="quote">"I run 50+ Claude community events.<br>Approving waitlists by hand is my Tuesday."</p>
   <p class="note" style="margin-top:auto">Doorman reads the waitlist, Claude picks who gets in and says why,<br>and the invites go out once per person, even if the worker dies halfway.</p>
 </section>
 
-<!-- 2: the story, animated -->
-<section class="slide" id="s-story">
+<!-- 2: the story, one beat per key press -->
+<section class="slide terra" id="s-story">
   <div class="flash" id="stFlash"></div>
-  <div class="kicker">The story</div>
+  <div class="kicker">The story <span id="stStep" style="opacity:.7"></span></div>
   <div class="story">
     <div>
-      <div class="cap" id="stCap">A waitlist of 30 people. 12 seats.</div>
-      <div class="beats" id="stBeats"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="cap" id="stCap"></div>
+      <div class="sub2" id="stSub"></div>
+      <div class="beats" id="stBeats"></div>
+      <div class="hint">press &rarr; for the next beat</div>
     </div>
-    <div class="side">
-      <div class="people" id="stPeople"></div>
-      <div class="box" id="stWorker"><span>Worker</span><span class="v" id="stWorkerV">running</span></div>
-      <div class="box" id="stRun"><span>Run in Diagrid</span><span class="mono" id="stRunV">doorman-42</span></div>
-      <div class="box"><span>Invites sent</span><span class="v" id="stSent">0</span></div>
-      <div class="box"><span>Duplicates skipped</span><span class="v hot" id="stSkip">0</span></div>
+    <div class="scene">
+      <div class="stage"><div class="door">EVENT</div><div class="rope"></div>
+        <div class="clawdWrap" id="stClawd"><svg class="clawd" viewBox="-10 -10 250 170" shape-rendering="crispEdges" aria-hidden="true"><g fill="#F0A584"><path d="M35 0H185V35H220V80H185V112H35V80H0V35H35Z"/><rect x="35" y="110" width="20" height="40"/><rect x="78" y="110" width="20" height="40"/><rect x="122" y="110" width="20" height="40"/><rect x="165" y="110" width="20" height="40"/></g><g class="eyes" fill="#191919"><rect x="52" y="22" width="18" height="18"/><rect x="150" y="22" width="18" height="18"/></g><g class="shades" fill="#191919"><rect x="40" y="16" width="140" height="7"/><rect x="44" y="16" width="38" height="26"/><rect x="138" y="16" width="38" height="26"/></g><g class="ko" stroke="#191919" stroke-width="6" fill="none"><path d="M52 22l18 18M70 22l-18 18M150 22l18 18M168 22l-18 18"/></g><g class="clip"><rect x="196" y="46" width="36" height="50" fill="#FEFCEF"/><rect x="202" y="56" width="24" height="4" fill="#191919"/><rect x="202" y="66" width="24" height="4" fill="#191919"/><rect x="202" y="76" width="16" height="4" fill="#191919"/></g></svg><div class="bubble" id="stBubble"></div></div></div>
+      <div class="people hidden" id="stPeople"></div>
+      <div class="side">
+        <div class="box" id="stWorker"><span>Worker</span><span class="v" id="stWorkerV">on duty</span></div>
+        <div class="box" id="stRun"><span>Run in Diagrid</span><span class="mono">doorman-42</span></div>
+        <div class="box"><span>Invites sent</span><span class="v" id="stSent">0</span></div>
+        <div class="box"><span>Duplicates skipped</span><span class="v" id="stSkip">0</span></div>
+      </div>
     </div>
   </div>
 </section>
@@ -152,10 +188,10 @@
 <section class="slide" id="s-stack">
   <h2>The stack</h2>
   <div class="stack">
-    <b>Diagrid</b><span>Durable execution. Every step is recorded. A dead worker resumes the same run.</span>
-    <b>CrewAI</b><span>The agent, with three tools: read the list, review history, send invites.</span>
-    <b>Claude</b><span>The brain. Picks 12 of 30 people and writes a reason for each.</span>
-    <b>SQLite</b><span>No duplicate invites. One key per person per run.</span>
+    <img src="https://www.diagrid.io/favicon.svg" alt="" onerror="this.style.visibility='hidden'"><b>Diagrid</b><span>Durable execution. Every step is recorded. A dead worker resumes the same run.</span>
+    <img src="https://cdn.simpleicons.org/crewai" alt="" onerror="this.style.visibility='hidden'"><b>CrewAI</b><span>The agent, with three tools: read the list, review history, send invites.</span>
+    <img src="https://cdn.simpleicons.org/claude" alt="" onerror="this.style.visibility='hidden'"><b>Claude</b><span>The brain. Picks 12 of 30 people and writes a reason for each.</span>
+    <img src="https://cdn.simpleicons.org/sqlite" alt="" onerror="this.style.visibility='hidden'"><b>SQLite</b><span>No duplicate invites. One key per person per run.</span>
   </div>
 </section>
 
@@ -198,7 +234,7 @@
 </section>
 
 <!-- 6 -->
-<section class="slide" id="s-end">
+<section class="slide terra" id="s-end">
   <h2>What survived</h2>
   <ul class="survived">
     <li><b>Saved by Diagrid:</b> <span id="svSaved">the waitlist read, Claude's decisions, every finished step.</span></li>
@@ -228,56 +264,71 @@ document.getElementById('repoLink').href = REPO_URL;
 document.getElementById('repoLink').textContent = REPO_URL.replace('https://', '');
 
 
-// ── Story animation (slide 2): plays on a loop while the slide is visible ──
+// ── Story (slide 2): Clawd works the door. One beat per key press, back and forth. ──
 const ST_PICKS = [0, 2, 4, 7, 9, 11, 14, 17, 19, 22, 25, 28];
-const ST_BEATS = [
-  [0, 'A waitlist of 30 people. 12 seats.'],
-  [1700, 'Claude picks 12 and writes why.'],
-  [4300, 'Doorman sends the invites, one by one.'],
-  [7000, 'Halfway through, the worker dies.'],
-  [9000, 'Diagrid hands the same run to a new worker.'],
-  [10800, 'The retry skips the 5 already invited. Nobody gets two.'],
+const ST = [
+  { cap: 'Meet Clawd. Tonight, Clawd works the door.', sub: 'Sunglasses on. Clipboard ready.', bubble: "Name's Clawd. I do doors now.",
+    say: 'Meet Clawd. Tonight, Clawd is the doorman of my meetup.' },
+  { cap: '30 people want in. 12 seats.', sub: '"I\'m on the list, bro." Everyone is on the list.', bubble: 'Everyone is on the list. Sure.',
+    say: 'Thirty people want in. Twelve seats.' },
+  { cap: 'Claude picks 12, and writes why.', sub: '"Ships agents. Never a no-show. Come in."', bubble: 'Claude, who gets in?',
+    say: 'Clawd asks Claude to pick twelve, and to write why for each one.' },
+  { cap: 'Clawd sends the invites.', sub: 'One. Two. Three. Four. Five...', bubble: "You're in! You're in! You're in!",
+    say: 'Clawd starts sending the invites. One, two, three, four, five...' },
+  { cap: 'Then Clawd trips on the power cord.', sub: 'The worker process is gone. Mid-invite.', bubble: '',
+    say: 'And then Clawd trips on the power cord. The process is dead, in the middle of the invites.' },
+  { cap: 'Diagrid wakes up a new Clawd. Same clipboard.', sub: 'Same run, doorman-42. Nothing is asked or read twice.', bubble: 'Where was I? Ah. doorman-42.',
+    say: 'Diagrid hands the same run to a new worker. Same instance ID. What was already saved is not done again.' },
+  { cap: 'Clawd checks the list before sending.', sub: 'Already invited. Already invited. Already invited...', bubble: 'Nice try. You already got one.',
+    say: 'The invite step runs again, but every invite has a fixed key. The five already invited are skipped. The other seven go out.' },
+  { cap: 'Nobody gets two invites.', sub: 'Clawd keeps the job.', bubble: 'Door: handled.',
+    say: 'Nobody gets two invites, and Clawd keeps the job. Now let me show you it for real.' },
 ];
-let stTimers = [];
-function stAt(ms, fn) { stTimers.push(setTimeout(fn, ms)); }
-function stStop() { stTimers.forEach(clearTimeout); stTimers = []; }
-function stPlay() {
-  stStop();
-  const box = document.getElementById('stPeople');
-  box.innerHTML = Array.from({ length: 30 }, () => '<div class="p"></div>').join('');
-  const P = [...box.children];
-  const $s = id => document.getElementById(id);
-  $s('stSent').textContent = 0; $s('stSkip').textContent = 0;
-  $s('stWorker').className = 'box alive'; $s('stWorkerV').textContent = 'running';
-  $s('stRun').className = 'box';
-  ST_BEATS.forEach(([t, text], i) => stAt(t, () => {
-    const c = $s('stCap'); c.classList.add('fade');
-    setTimeout(() => { c.textContent = text; c.classList.remove('fade'); }, 250);
-    [...$s('stBeats').children].forEach((b, k) => b.classList.toggle('on', k <= i));
-  }));
-  P.forEach((p, i) => { if (!ST_PICKS.includes(i)) stAt(1900, () => p.classList.add('out')); });
-  ST_PICKS.forEach((i, k) => stAt(2000 + k * 120, () => P[i].classList.add('pick')));
-  ST_PICKS.slice(0, 5).forEach((i, k) => stAt(4600 + k * 450, () => { P[i].classList.add('sent'); $s('stSent').textContent = k + 1; }));
-  stAt(7000, () => { $s('stWorker').className = 'box dead'; $s('stWorkerV').textContent = 'down';
-    const f = $s('stFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); });
-  stAt(9000, () => { $s('stWorker').className = 'box alive'; $s('stWorkerV').textContent = 'new worker'; $s('stRun').className = 'box glow'; });
-  ST_PICKS.slice(0, 5).forEach((i, k) => stAt(11000 + k * 220, () => { P[i].classList.remove('sent'); P[i].classList.add('skip'); $s('stSkip').textContent = k + 1; }));
-  ST_PICKS.slice(5).forEach((i, k) => stAt(12400 + k * 380, () => { P[i].classList.add('sent'); $s('stSent').textContent = 6 + k; }));
-  ST_PICKS.slice(0, 5).forEach(i => stAt(13300, () => { P[i].classList.remove('skip'); P[i].classList.add('sent'); }));
-  stAt(18000, () => { if (slides[cur].id === 's-story') stPlay(); });
+let stBeat = 0;
+function stRender() {
+  const b = stBeat, st = ST[b], $s = id => document.getElementById(id);
+  $s('stStep').textContent = ' / ' + (b + 1) + ' of ' + ST.length;
+  $s('stCap').textContent = st.cap; $s('stSub').textContent = st.sub; $s('stBubble').textContent = st.bubble;
+  $s('stBeats').innerHTML = ST.map((_, k) => '<i class="' + (k <= b ? 'on' : '') + '"></i>').join('');
+  const box = $s('stPeople');
+  if (!box.children.length) box.innerHTML = Array.from({ length: 30 }, (_, i) => '<div class="p" style="--i:' + i + '"></div>').join('');
+  box.classList.toggle('hidden', b < 1);
+  [...box.children].forEach((p, i) => {
+    const k = ST_PICKS.indexOf(i);
+    p.className = 'p' + (b >= 2 && k < 0 ? ' out' : '') + (b >= 2 && k >= 0 ? ' pick' : '') +
+      (k >= 0 && k < 5 && b >= 3 ? (b === 6 ? ' skip' : ' sent') : '') + (k >= 5 && b >= 6 ? ' sent' : '');
+  });
+  $s('stSent').textContent = b >= 6 ? 12 : b >= 3 ? 5 : 0;
+  $s('stSkip').textContent = b >= 6 ? 5 : 0;
+  const w = $s('stClawd');
+  w.classList.toggle('down', b === 4);
+  if (b === 5) { w.classList.remove('fresh'); void w.offsetWidth; w.classList.add('fresh'); } else w.classList.remove('fresh');
+  $s('stWorker').className = 'box' + (b === 4 ? ' dead' : '');
+  $s('stWorkerV').textContent = b === 4 ? 'down' : b >= 5 ? 'new Clawd' : 'on duty';
+  $s('stRun').className = 'box' + (b >= 5 ? ' glow' : '');
+  if (b === 4) { const f = $s('stFlash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+}
+function go(delta) {
+  if (slides[cur].id === 's-story') {
+    const nb = stBeat + delta;
+    if (nb >= 0 && nb < ST.length) { stBeat = nb; stRender(); tick(); return; }
+  }
+  show(cur + delta);
 }
 
 function show(i) {
+  const dir = i >= cur ? 1 : -1;
   cur = Math.max(0, Math.min(slides.length - 1, i));
   slides.forEach((s, k) => s.classList.toggle('active', k === cur));
   document.getElementById('pager').textContent = (cur + 1) + ' / ' + slides.length;
-  if (slides[cur].id === 's-story') stPlay(); else stStop();
+  if (slides[cur].id === 's-story') { stBeat = dir > 0 ? 0 : ST.length - 1; stRender(); }
+  document.body.classList.toggle('onterra', slides[cur].classList.contains('terra'));
   tick();
 }
 document.addEventListener('keydown', e => {
   if (e.key === 'c') { document.body.classList.toggle('cues'); return; }
-  if (['ArrowRight', 'PageDown'].includes(e.key)) { show(cur + 1); e.preventDefault(); }
-  if (['ArrowLeft', 'PageUp'].includes(e.key)) { show(cur - 1); e.preventDefault(); }
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { go(1); e.preventDefault(); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { go(-1); e.preventDefault(); }
 });
 
 async function api(path, opts = {}) {
@@ -372,8 +423,7 @@ function computeCue() {
   const pids = d && d.steps ? [...new Set(d.steps.map(s => s.worker_pid))] : [];
   if (id === 's-title') return { time: '15 s', do: 'Say the opening line. Then next slide.',
     say: 'I run 50+ Claude community events. Approving waitlists by hand is my Tuesday. Doorman reads the waitlist, Claude picks who gets in and says why, and every invite goes out exactly once, even if the worker dies halfway.' };
-  if (id === 's-story') return { time: '18 s', do: 'Let the animation play once. Then next slide.',
-    say: 'Here is the story. Thirty people want in, twelve seats. Claude picks twelve and says why. Doorman sends the invites, and halfway through, the worker dies. Diagrid hands the same run to a new worker. The five already invited are skipped, the other seven go out. Nobody gets two invites.' };
+  if (id === 's-story') return { do: 'Beat ' + (stBeat + 1) + ' of ' + ST.length + '. Press Next for the next beat.', say: ST[stBeat].say };
   if (id === 's-stack') return { time: '15 s', do: 'One line per piece. Then next slide.',
     say: 'Four pieces. Diagrid keeps the run alive. CrewAI is the agent. Claude is the brain. SQLite makes sure nobody gets two invites.' };
   if (id === 's-run') {
@@ -416,8 +466,8 @@ async function pollCmds() {
     if (cmdSeq === null) { cmdSeq = j.last; return; }   // ignore commands sent before this page opened
     for (const c of j.cmds) {
       cmdSeq = Math.max(cmdSeq, c.seq);
-      if (c.cmd === 'next') show(cur + 1);
-      if (c.cmd === 'prev') show(cur - 1);
+      if (c.cmd === 'next') go(1);
+      if (c.cmd === 'prev') go(-1);
       if (c.cmd === 'start') { if (slides[cur].id !== 's-run') show(slides.findIndex(x => x.id === 's-run')); document.getElementById('startBtn').click(); }
     }
   } catch (_) {}
