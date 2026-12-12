@@ -13,3 +13,4 @@ apps:
       APP_HOST: "127.0.0.1"
       DOORMAN_MODEL: "anthropic/claude-sonnet-5-5"
       CRASH_DELAY_SECONDS: "10"
+      DOORMAN_GRAPH: "1"

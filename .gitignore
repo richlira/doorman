@@ -12,3 +12,5 @@ diagrid-quickstarts/
 *.db-wal
 *.db-shm
 *.log
+*.rl
+deck/

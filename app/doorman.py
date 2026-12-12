@@ -45,6 +45,10 @@ PEOPLE = {p["id"]: p for p in WAITLIST}
 DB_PATH = Path(os.environ.get("DOORMAN_DB", HERE / "invites.db"))
 MODEL = os.environ.get("DOORMAN_MODEL", "anthropic/claude-sonnet-5-5")
 INVITE_PAUSE = float(os.environ.get("INVITE_PAUSE_SECONDS", "0.6"))
+# Community graph in Relate (by Neo4j). Off by default: with it off nothing below changes.
+GRAPH = os.environ.get("DOORMAN_GRAPH") == "1"
+if GRAPH:
+    import graph as community_graph
 
 
 # ── invites.db: the deduplicating "send" service + step log ──
@@ -214,6 +218,13 @@ def review_history(person_ids: str) -> str:
         print(f">>> TOOL 2 review_history: {len(ids)} people over ~{delay}s "
               "(kill the worker now to test recovery)", flush=True)
     time.sleep(delay)
+    if GRAPH:
+        try:
+            history = community_graph.history(ids)
+            print(f">>> TOOL 2 COMPLETE: history for {len(history)} people (from the Relate graph)", flush=True)
+            return json.dumps({"history": history, "source": "Neo4j Relate community graph"})
+        except Exception as e:
+            print(f">>> graph read failed, falling back to waitlist.json: {e}", flush=True)
     history = []
     for pid in ids:
         p = PEOPLE.get(pid)
@@ -272,6 +283,13 @@ def send_invites(invites: str) -> str:
                 dup.append(p["name"])
                 print(f">>>   duplicate ignored: {p['name']} (key {key})", flush=True)
                 continue
+        if GRAPH:
+            # Provenance, written by code (never by the model), only for a new invitation.
+            try:
+                community_graph.record_invite(pid, EVENT["event_id"], key, run_id,
+                                              str(item.get("reason", ""))[:300])
+            except Exception as e:
+                print(f">>>   graph: INVITED not recorded for {pid}: {e}", flush=True)
         sent.append(p["name"])
         new_count += 1
         print(f">>>   INVITE sent to {p['name']} (key {key})", flush=True)
@@ -322,6 +340,8 @@ def default_prompt() -> str:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    if GRAPH:
+        print(f">>> Relate graph seeded: {community_graph.seed(WAITLIST, EVENT)}", flush=True)
     runner.start()
     await asyncio.sleep(1)
     print(f"Doorman worker pid {os.getpid()} ready, model {MODEL}", flush=True)

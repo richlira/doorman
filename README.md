@@ -74,6 +74,14 @@ To cut inside `send_invites` instead: `{"id": "doorman-43", "kill_after_invites"
 
 CORS is open so a local `demo.html` can call the worker.
 
+## Community graph: Relate (by Neo4j), optional
+
+On in `app/dev-doorman.yaml` (`DOORMAN_GRAPH: "1"` under `env`). Remove that line and the worker runs exactly as described above, without the graph.
+
+- `app/graph.py` runs Relate in-process (`relate-db` 1.5.0) on `app/community.rl`. At start the worker seeds it from the fictional data: `(:Person {id, no_shows})-[:ATTENDED]->(:Event {id})` plus the upcoming event. Every write is a `MERGE` on a stable key, so seeding twice changes nothing.
+- The agent only reads the graph: `review_history` takes `events_attended` and `no_shows` from it.
+- Provenance is written by code, not by the model: when `send_invites` inserts a new invitation, it also runs `MERGE (p)-[:INVITED {idempotency_key}]->(e) SET run_id, reason`. A retry finds the same relationship.
+
 ## 4. Retries and duplicates
 
 - After a kill in step 2, `review_history` is the activity that runs again. `get_waitlist` does not: its result was replayed from Diagrid's history.

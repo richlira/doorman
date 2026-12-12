@@ -6,6 +6,7 @@ dependencies = [
     "crewai[anthropic]>=1.6.1",
     "diagrid[crewai]==0.5.0",
     "fastapi==0.136.1",
+    "relate-db==1.5.0",
     "uvicorn[standard]==0.46.0",
 ]
 
