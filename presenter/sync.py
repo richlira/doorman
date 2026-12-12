@@ -10,8 +10,11 @@ Run: python3 presenter/sync.py  (binds 127.0.0.1, port from SYNC_PORT, default 4
 
 import json
 import os
+import socket
+import subprocess
 import threading
 import time
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -19,6 +22,34 @@ LOCK = threading.Lock()
 STATE = {"state": None, "at": 0.0}
 CMDS = []  # [{"seq": n, "cmd": "next" | "prev" | "start", "at": t}]
 ALLOWED = {"next", "prev", "start"}
+
+
+# Restart button for the demo: starts app/run-worker.sh, and nothing else. It never kills, never
+# runs anything when a worker already listens on APP_PORT, and takes no arguments.
+APP_DIR = Path(__file__).resolve().parent.parent / "app"
+APP_PORT = int(os.environ.get("APP_PORT", "4612"))
+WORKER_LOG = APP_DIR / "worker.log"
+_last_start = {"at": 0.0}
+
+
+def worker_listening() -> bool:
+    with socket.socket() as sk:
+        sk.settimeout(0.5)
+        return sk.connect_ex(("127.0.0.1", APP_PORT)) == 0
+
+
+def start_worker() -> tuple[int, dict]:
+    if worker_listening():
+        return 409, {"error": "a worker is already running"}
+    if time.time() - _last_start["at"] < 45:
+        return 202, {"status": "already starting"}
+    _last_start["at"] = time.time()
+    log = open(WORKER_LOG, "a")
+    log.write(f"\n=== restart from the deck button {time.strftime('%H:%M:%S')} ===\n")
+    log.flush()
+    subprocess.Popen([str(APP_DIR / "run-worker.sh")], cwd=APP_DIR, stdout=log, stderr=subprocess.STDOUT,
+                     stdin=subprocess.DEVNULL, start_new_session=True)
+    return 202, {"status": "starting"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -59,6 +90,9 @@ class Handler(BaseHTTPRequestHandler):
         body = self._json()
         if body is None:
             return self._send(400, {"error": "bad json"})
+        if self.path == "/worker/start":
+            code, out = start_worker()
+            return self._send(code, out)
         with LOCK:
             if self.path == "/state":
                 STATE["state"], STATE["at"] = body, time.time()

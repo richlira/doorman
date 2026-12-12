@@ -79,7 +79,9 @@ async function poll() {
     $('worker').textContent = s.workerUp === false ? 'worker down' : s.workerUp ? 'worker up' : 'worker ?';
     $('worker').className = 'pill ' + (s.workerUp === false ? 'down' : s.workerUp ? 'up' : '');
     $('meta').textContent = [s.time ? 'About ' + s.time : '', s.runId ? 'Run ' + s.runId + (s.status ? ' · ' + s.status : '') : ''].filter(Boolean).join('   ');
-    $('start').disabled = !s.isRun;
+    if (s.workerUp === false) { $('start').dataset.mode = 'restart'; $('start').disabled = false;
+      if (!$('start').dataset.busy) $('start').textContent = 'Restart worker'; }
+    else { delete $('start').dataset.busy; $('start').dataset.mode = 'start'; $('start').textContent = 'Start run'; $('start').disabled = !s.isRun; }
   } catch (_) {
     $('deck').textContent = 'sync down'; $('deck').className = 'pill down';
   }
@@ -91,7 +93,13 @@ async function send(cmd) {
 }
 $('prev').onclick = () => send('prev');
 $('next').onclick = () => send('next');
-$('start').onclick = () => send('start');
+$('start').onclick = async () => {
+  if ($('start').dataset.mode === 'restart') {
+    $('start').dataset.busy = '1'; $('start').textContent = 'Starting...';
+    try { await fetch(SYNC + '/worker/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
+    if (navigator.vibrate) navigator.vibrate(15);
+  } else send('start');
+};
 // Keep the phone screen on while presenting.
 let lock = null;
 async function wake() { try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } } catch (_) {} }

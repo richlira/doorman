@@ -146,6 +146,23 @@
   .flash { position: absolute; inset: 0; background: var(--ink); opacity: 0; pointer-events: none; }
   .flash.go { animation: flash .6s ease-out; }
   @keyframes flash { 0% { opacity: .5; } 100% { opacity: 0; } }
+  /* architecture slide */
+  .arch { flex: 1; min-height: 0; width: 100%; }
+  .arch .bx { fill: var(--card); stroke: var(--line); stroke-width: 3; }
+  .arch .w-box { fill: var(--sand2); stroke: var(--ink); stroke-width: 4; transition: all .3s; }
+  .arch .dg { fill: var(--terra); }
+  .arch .t { font-family: var(--disp); font-size: 36px; fill: var(--ink); }
+  .arch .d { font-family: var(--text); font-size: 25px; fill: var(--body); }
+  .arch .m { font-family: var(--mono); font-size: 23px; fill: var(--ink); }
+  .arch .k { font-family: var(--sans); font-weight: 600; font-size: 19px; letter-spacing: .14em; fill: var(--muted); }
+  .arch .dg-t { font-family: var(--disp); font-size: 40px; fill: var(--cream); }
+  .arch .dg-d { font-family: var(--text); font-size: 27px; fill: var(--cream); }
+  .arch .dg-k { font-family: var(--sans); font-weight: 600; font-size: 20px; letter-spacing: .2em; fill: var(--ink); }
+  .arch .ln { stroke: var(--body); stroke-width: 3; fill: none; }
+  .arch .w-down { display: none; fill: var(--bad); }
+  body.down .arch .w-box { stroke: var(--bad); fill: #fbeaea; }
+  body.down .arch .w-tag { display: none; }
+  body.down .arch .w-down { display: inline; }
 </style>
 </head>
 <body>
@@ -193,6 +210,56 @@
     <img src="https://cdn.simpleicons.org/claude" alt="" onerror="this.style.visibility='hidden'"><b>Claude</b><span>The brain. Picks 12 of 30 people and writes a reason for each.</span>
     <img src="https://cdn.simpleicons.org/sqlite" alt="" onerror="this.style.visibility='hidden'"><b>SQLite</b><span>No duplicate invites. One key per person per run.</span>
   </div>
+</section>
+
+<!-- 3b: architecture diagram -->
+<section class="slide" id="s-arch">
+  <h2>How it connects</h2>
+  <svg class="arch" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Architecture: deck, worker, Claude, Relate, SQLite, Diagrid">
+    <defs>
+      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3D3C38"/></marker>
+    </defs>
+    <!-- deck -->
+    <rect class="bx" x="10" y="150" width="220" height="150" rx="18"/>
+    <text class="t" x="40" y="212">Deck</text>
+    <text class="d" x="40" y="256">this page</text>
+    <line class="ln" x1="232" y1="225" x2="366" y2="225" marker-end="url(#ah)"/>
+    <text class="k" x="299" y="208" text-anchor="middle">START</text>
+    <text class="k" x="299" y="256" text-anchor="middle">POLL</text>
+    <!-- worker -->
+    <rect class="w-box" x="370" y="90" width="480" height="270" rx="18"/>
+    <text class="k w-tag" x="825" y="128" text-anchor="end">DISPOSABLE</text>
+    <text class="k w-down" x="825" y="128" text-anchor="end">WORKER DOWN</text>
+    <text class="t" x="400" y="148">Worker</text>
+    <text class="d" x="400" y="190">FastAPI + CrewAI agent</text>
+    <text class="m" x="400" y="245">get_waitlist</text>
+    <text class="m" x="400" y="285">review_history</text>
+    <text class="m" x="400" y="325">send_invites</text>
+    <!-- worker to the right column -->
+    <line class="ln" x1="852" y1="200" x2="996" y2="75" marker-end="url(#ah)"/>
+    <line class="ln" x1="852" y1="225" x2="996" y2="225" marker-end="url(#ah)"/>
+    <line class="ln" x1="852" y1="250" x2="996" y2="375" marker-end="url(#ah)"/>
+    <rect class="bx" x="1000" y="10" width="590" height="130" rx="18"/>
+    <text class="t" x="1030" y="62">Claude</text>
+    <text class="d" x="1030" y="108">via LiteLLM. Picks 12, says why.</text>
+    <rect class="bx" x="1000" y="160" width="590" height="130" rx="18"/>
+    <text class="t" x="1030" y="212">Relate by Neo4j</text>
+    <text class="d" x="1030" y="258">Graph: history in, who invited who out.</text>
+    <rect class="bx" x="1000" y="310" width="590" height="130" rx="18"/>
+    <text class="t" x="1030" y="362">invites.db (SQLite)</text>
+    <text class="d" x="1030" y="408">One key per person per run.</text>
+    <!-- worker to Diagrid -->
+    <line class="ln" x1="610" y1="364" x2="610" y2="514" marker-start="url(#ah)" marker-end="url(#ah)"/>
+    <text class="k" x="588" y="432" text-anchor="end">EVERY STEP SAVED,</text>
+    <text class="k" x="588" y="462" text-anchor="end">REPLAYED AFTER A CRASH</text>
+    <!-- Diagrid -->
+    <rect class="dg" x="10" y="520" width="1580" height="170" rx="18"/>
+    <text class="dg-k" x="1550" y="572" text-anchor="end">THE MEMORY</text>
+    <text class="dg-t" x="45" y="582">Diagrid Catalyst (cloud)</text>
+    <text class="dg-d" x="45" y="628">Saves every step: each Claude call and each tool call.</text>
+    <text class="dg-d" x="45" y="666">A new worker replays that history and continues the same run.</text>
+  </svg>
+  <p class="sub">The worker is disposable. The memory lives in Diagrid.</p>
 </section>
 
 <!-- 3 -->
@@ -417,7 +484,7 @@ function killText() {
 // phone notes (notes.html) through presenter/sync.py.
 const SYNC = new URLSearchParams(location.search).get('sync') ||
   (location.hostname.endsWith('.ts.net') ? 'https://' + location.hostname + ':8461' : 'http://127.0.0.1:4613');
-const TITLES = { 's-title': 'Doorman', 's-story': 'The story', 's-stack': 'The stack', 's-run': 'LIVE: Run it, kill it', 's-inv': 'LIVE: Nobody gets two invites', 's-end': 'What survived' };
+const TITLES = { 's-title': 'Doorman', 's-story': 'The story', 's-stack': 'The stack', 's-arch': 'How it connects', 's-run': 'LIVE: Run it, kill it', 's-inv': 'LIVE: Nobody gets two invites', 's-end': 'What survived' };
 function computeCue() {
   const id = slides[cur].id, d = lastRun;
   const pids = d && d.steps ? [...new Set(d.steps.map(s => s.worker_pid))] : [];
@@ -426,6 +493,8 @@ function computeCue() {
   if (id === 's-story') return { do: 'Beat ' + (stBeat + 1) + ' of ' + ST.length + '. Press Next for the next beat.', say: ST[stBeat].say };
   if (id === 's-stack') return { time: '15 s', do: 'One line per piece. Then next slide.',
     say: 'Four pieces. Diagrid keeps the run alive. CrewAI is the agent. Claude is the brain. SQLite makes sure nobody gets two invites.' };
+  if (id === 's-arch') return { time: '15 s', do: 'Point at the worker, then at Diagrid. Then next slide.',
+    say: 'This is how it connects. The worker runs the CrewAI agent: it asks Claude, reads the graph, writes the invites. Every step is saved in Diagrid. The worker is disposable. The memory lives in Diagrid.' };
   if (id === 's-run') {
     const mid = d && ['RUNNING', 'PENDING'].includes(d.status) && (d.steps || []).length;
     if (workerUp === false && !mid) return { alert: true, do: 'Start the worker in the terminal: <code>cd ~/dev/labs/doorman/app && ./run-worker.sh</code>. Wait for "worker up".', say: '' };
